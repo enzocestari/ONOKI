@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="x5-orientation" content="landscape" />
+  <meta name="x5-fullscreen" content="true" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"STREEX Abyss Hunter","short_name":"STREEX","display":"fullscreen","orientation":"landscape","background_color":"#030e21","theme_color":"#030e21"}' />
+  <title>STREEX · Abyss Hunter</title>
+  <link rel="stylesheet" href="css/style.css?v=21" />
+  <script>
+    window.__trackedImages = new Set();
+    window.__bootErrors = [];
+    window.__reportBootError = function (msg) {
+      if (!msg) return;
+      window.__bootErrors.push(msg);
+      const box = document.getElementById("bootErrorLog");
+      if (box) {
+        box.classList.remove("hidden");
+        box.textContent = window.__bootErrors.slice(-4).join("\n");
+      }
+    };
+    window.addEventListener("error", function (e) {
+      if (e && e.target && e.target.tagName === "SCRIPT") {
+        window.__reportBootError("No se pudo cargar: " + (e.target.getAttribute("src") || "script"));
+      } else if (e && e.message) {
+        const file = (e.filename || "").split("/").pop();
+        window.__reportBootError("Error (" + file + ":" + (e.lineno || 0) + "): " + e.message);
+      }
+    }, true);
+
+    (function () {
+      const NativeImage = window.Image;
+      function TrackedImage(width, height) {
+        const img = arguments.length ? new NativeImage(width, height) : new NativeImage();
+        window.__trackedImages.add(img);
+        return img;
+      }
+      TrackedImage.prototype = NativeImage.prototype;
+      Object.setPrototypeOf(TrackedImage, NativeImage);
+      window.Image = TrackedImage;
+    })();
+  </script>
+</head>
+<body>
+  <div id="appStage">
+    <!-- PANTALLA DE CARGA AZUL -->
+    <div id="loadingScreen">
+      <div class="load-emblem">ARRECIFE ABISAL</div>
+      <div class="load-title">STREEX</div>
+      <div class="load-sub">ABYSS HUNTER</div>
+      <div class="load-bar-wrap">
+        <div id="loadingFill"></div>
+      </div>
+      <div class="load-meta"><span id="loadingStatus">Iniciando motor abisal...</span> · <b id="loadingPct">0%</b></div>
+      <div id="bootErrorLog" class="hidden"></div>
+    </div>
+
+    <!-- HUD DE MAZMORRA -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="bar-row">
+          <span class="bar-lbl">HP</span>
+          <div class="bar-track"><div id="hpFill"></div></div>
+          <span id="hpNum">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-lbl">NV <b id="lvlNum">1</b></span>
+          <div class="bar-track"><div id="xpFill"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-lbl" style="color:#facc15">ZONA</span>
+          <div class="bar-track"><div id="mapProgressFill"></div></div>
+        </div>
+        <div class="gold-row">
+          <span>ORO: <b id="goldNum">15</b>g</span>
+          <span id="activeWpnLabel" style="color:#22d3ee">Blaster Base +1</span>
+        </div>
+      </div>
+
+      <span id="spBadge" class="hidden"></span>
+
+      <div class="hud-right">
+        <div class="wave-box">
+          <span><b id="waveNum">M1 · S1/4</b></span>
+          <span>PTS <b id="scoreNum">0</b></span>
+        </div>
+        <button class="rpg-sq-btn" type="button" onclick="window.retreatToHub()" title="Volver a la Base">
+          <span class="ico">🏠</span>
+          <span>BASE</span>
+        </button>
+        <button id="fsToggleBtn" class="fs-btn" type="button" title="Pantalla Completa">⛶</button>
+      </div>
+    </div>
+
+    <!-- Barra de Vida del Boss Final -->
+    <div id="bossHud" class="hidden">
+      <div id="bossHudTitle" class="boss-title">☠ REY TENAZA NEÓN ☠</div>
+      <div class="boss-bar-track"><div id="bossHpFill"></div></div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL: BASE AZUL DE STREEX -->
+    <div id="hubScreen">
+      <div class="hub-left-col">
+        <div class="hub-brand-box">
+          <div class="hub-brand-title">STREEX</div>
+          <div class="hub-brand-sub">ABYSS HUNTER</div>
+        </div>
+
+        <div class="hub-profile-card">
+          <div class="hub-name-row">
+            <span id="hubPlayerName">STREEX</span>
+            <span class="hub-lvl-pill">NV. <b id="hubLvlNum">1</b></span>
+          </div>
+          <div class="hub-xp-track"><div id="hubXpFill"></div></div>
+          <div class="hub-info-line">
+            <span style="color:#facc15">ORO: <b id="hubGoldNum">15</b>g</span>
+            <span style="color:#7dd3fc">⏱ <b id="hubPlaytime">00:00</b></span>
+          </div>
+          <div class="hub-info-line" style="font-size:10px">
+            <span style="color:#94a3b8">EQUIPADA:</span>
+            <span style="color:#22d3ee" id="hubEquippedWpn">Blaster Base +1</span>
+          </div>
+        </div>
+
+        <div class="hub-utils-row">
+          <button class="rpg-sq-btn" type="button" onclick="window.openMenuModal('modal-ranking'); window.ui.renderRanking();">
+            <span class="ico">🏆</span>
+            <span>RANK</span>
+          </button>
+          <button id="hubSoundBtn" class="rpg-sq-btn" type="button">
+            <span class="ico">🔊</span>
+            <span>AUDIO</span>
+          </button>
+          <button id="hubFsBtn" class="rpg-sq-btn" type="button">
+            <span class="ico">⛶</span>
+            <span>FULL</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hub-right-col">
+        <div class="hub-stats-card">
+          <div class="hub-stats-title">ATRIBUTOS DE COMBATE</div>
+          <div class="hub-stats-grid">
+            <div><span>VIDA</span><b id="hubStatHp">100</b></div>
+            <div><span>DAÑO</span><b id="hubStatDmg">16</b></div>
+            <div><span>DEF</span><b id="hubStatDef">1</b></div>
+            <div><span>VEL</span><b id="hubStatSpd">3.6</b></div>
+            <div><span>PTS</span><b id="hubStatScore" style="color:#facc15">0</b></div>
+          </div>
+        </div>
+
+        <div class="hub-menu-stack">
+          <button id="hubQuickPlayBtn" class="hub-nav-btn btn-play-main" type="button">
+            <span class="ico">▶</span>
+            <span>JUGAR</span>
+          </button>
+
+          <div class="hub-menu-trio">
+            <button class="hub-nav-btn" type="button" onclick="window.ui.openModal('shop')">
+              <span class="ico">🧪</span>
+              <span>TIENDA</span>
+            </button>
+            <button class="hub-nav-btn" type="button" onclick="window.openWeaponShopModal()">
+              <span class="ico">🔫</span>
+              <span>ARMAS</span>
+            </button>
+            <button class="hub-nav-btn" type="button" onclick="window.ui.openModal('skills')">
+              <span class="ico">⚡</span>
+              <span>HABILIDADES</span>
+              <span id="hubSpBadge" class="sp-badge">+1</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Selector de Modo de Juego -->
+    <div id="modal-dungeons" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>▶ SELECCIONAR MODO DE JUEGO</h2>
+          <button class="btn-close" type="button" onclick="window.closeDungeonSelectorModal()">X</button>
+        </div>
+        <div class="modal-body">
+          <div class="mode-selector-tabs">
+            <button id="modeTabDungeon" class="mode-tab-btn active" type="button" onclick="window.selectPlayModeTab('dungeon')">
+              <span>⚔️ MAZMORRA</span>
+              <small>CAMPAÑA MULTIVERSO</small>
+            </button>
+            <button id="modeTabSoon" class="mode-tab-btn soon-tab" type="button" onclick="window.selectPlayModeTab('soon')">
+              <span>🔒 PRÓXIMAMENTE</span>
+              <small>FUTURA ACTUALIZACIÓN</small>
+            </button>
+          </div>
+
+          <div id="playPanelDungeon" class="dungeon-carousel">
+            <button id="modalPrevDungeon" class="dungeon-arrow-btn" type="button">◀</button>
+            <div id="floatingDungeonCard" class="floating-dungeon-card">
+              <div id="dngModalBadge" class="dng-badge">DESBLOQUEADA · 1 / 4</div>
+              <div id="dngModalTitle" class="dng-float-title">MAZMORRA 1 · FOSA CORALINA</div>
+              <div id="dngModalSub" class="dng-float-sub">Aguas poco profundas · Nv. 1-3</div>
+              <div id="dngModalPills" class="dng-meta-pills"></div>
+              <button id="dngModalEnterBtn" class="btn-enter-modal" type="button">⚔️ ENTRAR A MAZMORRA</button>
+            </div>
+            <button id="modalNextDungeon" class="dungeon-arrow-btn" type="button">▶</button>
+          </div>
+
+          <div id="playPanelSoon" class="floating-dungeon-card soon-card hidden">
+            <div class="dng-badge">PRÓXIMA ACTUALIZACIÓN</div>
+            <div class="dng-float-title" style="color:#e9d5ff">NUEVO MODO · PRÓXIMAMENTE</div>
+            <div class="dng-float-sub">Estamos preparando un nuevo desafío abisal para una futura actualización de STREEX.</div>
+            <div class="dng-meta-pills">
+              <span class="dng-pill" style="border-color:#c084fc;color:#e9d5ff">🌊 EN DESARROLLO</span>
+              <span class="dng-pill" style="border-color:#c084fc;color:#e9d5ff">🏆 NUEVAS RECOMPENSAS</span>
+            </div>
+            <button class="btn-enter-modal" type="button" disabled>🔒 PRÓXIMAMENTE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Habilidades -->
+    <div id="modal-skills" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>HABILIDADES · PUNTOS: <span id="spAvailable">0</span></h2>
+          <button class="btn-close" type="button" onclick="window.ui.closeModal()">X</button>
+        </div>
+        <div class="modal-body">
+          <div id="statSummary" class="stat-summary"></div>
+          <div id="skillsList" class="compact-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Armas -->
+    <div id="modal-weapons" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🔫 ARMAS Y MEJORA · ORO: <span id="weaponsGold">0</span>g</h2>
+          <button class="btn-close" type="button" onclick="window.ui.closeModal()">X</button>
+        </div>
+        <div class="modal-body">
+          <div class="shop-sec-title">TUS ARMAS (EQUIPAR Y MEJORAR)</div>
+          <div id="weaponsList" class="compact-grid"></div>
+          <div class="shop-sec-title">ARMAS DISPONIBLES EN TIENDA</div>
+          <div id="weaponStoreList" class="compact-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Tienda -->
+    <div id="modal-shop" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🧪 TIENDA ABISAL · ORO: <span id="shopGold">0</span>g</h2>
+          <button class="btn-close" type="button" onclick="window.ui.closeModal()">X</button>
+        </div>
+        <div class="modal-body">
+          <div id="shopItemsList" class="compact-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Mapa -->
+    <div id="modal-map" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🗺️ MAZMORRAS</h2>
+          <button class="btn-close" type="button" onclick="window.ui.closeModal()">X</button>
+        </div>
+        <div class="modal-body">
+          <div id="mapList" class="compact-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Ranking -->
+    <div id="modal-ranking" class="rpg-modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🏆 RANKING ABISAL · TOP 8</h2>
+          <button class="btn-close" type="button" onclick="window.closeMenuModal('modal-ranking')">X</button>
+        </div>
+        <div class="modal-body">
+          <div id="rankingList" class="compact-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla Resultado -->
+    <div id="gameOverScreen" class="overlay hidden">
+      <div id="endCard" class="title-card">
+        <div id="endTag" class="arcade-tag">FIN DE LA INMERSIÓN</div>
+        <div id="endTitle" class="game-logo end-defeat">¡DERROTA!</div>
+        <div class="game-sub" style="letter-spacing:2px;margin-top:6px;margin-bottom:8px">
+          <span id="finalWave">MAZMORRA 1</span> · NV. <span id="finalLevel">1</span> · PUNTAJE <span id="finalScore">0</span>
+        </div>
+        <div class="loot-summary-box">
+          <span style="color:#facc15">+<b id="runGoldSummary">0</b>g ORO</span>
+          <span style="color:#22d3ee">+<b id="runXpSummary">0</b> XP</span>
+          <span id="runUnlockSummary" style="color:#4ade80">AVANCE GUARDADO</span>
+        </div>
+        <div class="name-input-row" style="margin-bottom:12px">
+          <label for="rankNameInput">RANKING:</label>
+          <input id="rankNameInput" type="text" maxlength="12" value="STREEX" />
+          <button id="saveRankBtn" class="btn-mini btn-gold" type="button">SUBIR PTS</button>
+        </div>
+        <div class="start-actions">
+          <button id="returnHubBtn" class="btn-start" type="button">🏠 VOLVER A LA BASE</button>
+          <button id="endRankingBtn" class="btn-secondary" type="button">🏆 RANKING</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="floatingJoyBase">
+      <div id="floatingJoyKnob"></div>
+    </div>
+
+    <div id="touchControls" class="hidden">
+      <button class="t-btn btn-swap" data-action="swap" type="button">ARMA</button>
+      <div class="action-mainrow">
+        <button class="t-btn btn-shoot" data-action="shoot" type="button">TIRO</button>
+        <button class="t-btn btn-jump" data-action="jump" type="button">SALTO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÓDULOS DEL JUEGO -->
+  <script src="js/dungeons.js?v=21"></script>
+  <script src="js/data.js?v=21"></script>
+  <script src="js/vfx.js?v=21"></script>
+  <script src="js/controls.js?v=21"></script>
+  <script src="js/enemy.js?v=21"></script>
+  <script src="js/player.js?v=21"></script>
+  <script src="js/ui.js?v=21"></script>
+  <script src="js/world.js?v=21"></script>
+
+  <script>
+    (function () {
+      const appStage = document.getElementById("appStage");
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const loadingScreen = document.getElementById("loadingScreen");
+      const loadingFill = document.getElementById("loadingFill");
+      const loadingPct = document.getElementById("loadingPct");
+      const loadingStatus = document.getElementById("loadingStatus");
+
+      const hudEl = document.getElementById("hud");
+      const bossHudEl = document.getElementById("bossHud");
+      const bossHudTitleEl = document.getElementById("bossHudTitle");
+      const hubScreen = document.getElementById("hubScreen");
+      const gameOverScreen = document.getElementById("gameOverScreen");
+      const touchControlsEl = document.getElementById("touchControls");
+
+      const hubSoundBtn = document.getElementById("hubSoundBtn");
+      const fsToggleBtn = document.getElementById("fsToggleBtn");
+      const hubFsBtn = document.getElementById("hubFsBtn");
+
+      const AUTO_SAVE_SLOT = 0;
+      const AUTO_SAVE_BACKUP_KEY = "streex_abyss_autosave_v1";
+      const PLAYER_NAME = "STREEX";
+      const HUB_SHARK_SCALE = 2.1;
+
+      let gameState = "loading";
+      let player = null;
+      let rankSubmitted = false;
+      let lastRuntimeError = "";
+
+      let selectedHubDungeonId = 1;
+      let currentDungeon = DUNGEON_DATA.getDungeon(1);
+      window.currentDungeonId = currentDungeon.id;
+      let currentSector = 1;
+      let worldWidth = 2800;
+      let bossTriggerX = 2400;
+      let cameraX = 0;
+      let bossSpawned = false;
+      let boss = null;
+      let bossChest = null;
+      let chestTransitionTimer = 0;
+
+      let runGoldEarned = 0;
+      let runXpEarned = 0;
+      let playtimeSeconds = 0;
+      let playtimeFrameCounter = 0;
+
+      let platforms = [];
+      let enemies = [];
+      let projectiles = [];
+      let pickups = [];
+      let bubbles = [];
+
+      let score = 0;
+      let spawnTimer = 50;
+      let ambientTimer = 220;
+      let dungeonBannerTimer = 0;
+      let dungeonBannerMax = 115;
+      let bannerMainText = "";
+      let bannerSubText = "";
+      let bannerAccent = "#22d3ee";
+      let floorY = 340;
+      let swapHeld = false;
+      let animClock = 0;
+
+      const vfx = new VFXManager();
+      const controls = new InputController({
+        appStage,
+        canvas,
+        joyBase: document.getElementById("floatingJoyBase"),
+        joyKnob: document.getElementById("floatingJoyKnob"),
+        getGameState: () => gameState,
+        onResize: () => resizeCanvas()
+      });
+
+      window.addEventListener("error", (ev) => {
+        if (ev && ev.message) {
+          lastRuntimeError = `${ev.message} (${(ev.filename || "").split("/").pop()}:${ev.lineno || 0})`;
+        }
+      });
+
+      controls.enterFullScreen();
+      fsToggleBtn.addEventListener("click", () => controls.toggleFullScreen());
+      hubFsBtn.addEventListener("click", () => controls.toggleFullScreen());
+
+      const loadingBar = (() => {
+        let current = 0;
+        let target = 50;
+        let stepSpeed = 1.45;
+        let statusMsg = "Iniciando motor abisal...";
+        let running = true;
+
+        function renderBar() {
+          const clamped = Math.max(0, Math.min(100, current));
+          loadingFill.style.width = `${clamped.toFixed(2)}%`;
+          loadingPct.textContent = `${Math.round(clamped)}%`;
+          loadingStatus.textContent = statusMsg;
+        }
+
+        function tick() {
+          if (!running) return;
+          if (current < target) {
+            const diff = target - current;
+            const delta = Math.min(diff, Math.max(0.28, diff * 0.085 * stepSpeed));
+            current += delta;
+            if (target - current < 0.08) current = target;
+            renderBar();
+          }
+          requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+
+        return {
+          setStage(newTarget, msg, speed = 1.2) {
+            target = Math.max(target, Math.min(100, newTarget));
+            if (msg) statusMsg = msg;
+            stepSpeed = speed;
+          },
+          waitUntilReached(threshold) {
+            return new Promise((resolve) => {
+              function check() {
+                if (current >= threshold - 0.1) resolve();
+                else requestAnimationFrame(check);
+              }
+              check();
+            });
+          },
+          stop() {
+            running = false;
+          }
+        };
+      })();
+
+      function formatPlaytime(totalSec) {
+        const sec = Math.max(0, Math.floor(totalSec || 0));
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        const rem = sec % 60;
+        const mm = String(mins).padStart(2, "0");
+        const ss = String(rem).padStart(2, "0");
+        return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+      }
+
+      hubSoundBtn.addEventListener("click", () => {
+        SFX.init();
+        SFX.muted = !SFX.muted;
+        const ico = hubSoundBtn.querySelector(".ico");
+        if (ico) ico.textContent = SFX.muted ? "🔇" : "🔊";
+      });
+
+      const ui = new GameUI((paused) => {
+        if (gameState === "playing" && paused) gameState = "paused";
+        else if (gameState === "paused" && !paused) gameState = "playing";
+        if (!paused && gameState === "hub") updateHubUI();
+      });
+      window.ui = ui;
+
+      function autoSaveProgress() {
+        if (!player) return;
+        const activeDungeonObj = gameState === "hub" ? DUNGEON_DATA.getDungeon(selectedHubDungeonId) : currentDungeon;
+        const meta = {
+          id: activeDungeonObj.id,
+          name: activeDungeonObj.name,
+          sector: gameState === "hub" ? 1 : currentSector
+        };
+        const state = player.exportState(PLAYER_NAME, meta, score);
+        state.playtimeSeconds = playtimeSeconds;
+        if (typeof STORAGE_MANAGER !== "undefined" && typeof STORAGE_MANAGER.saveSlot === "function") {
+          STORAGE_MANAGER.saveSlot(AUTO_SAVE_SLOT, state);
+        }
+        try {
+          localStorage.setItem(AUTO_SAVE_BACKUP_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function loadAutoSaveData() {
+        if (typeof STORAGE_MANAGER !== "undefined" && typeof STORAGE_MANAGER.getSaves === "function") {
+          const saves = STORAGE_MANAGER.getSaves();
+          if (Array.isArray(saves) && saves[AUTO_SAVE_SLOT]) return saves[AUTO_SAVE_SLOT];
+        }
+        try {
+          const raw = localStorage.getItem(AUTO_SAVE_BACKUP_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      }
+
+      window.addEventListener("beforeunload", autoSaveProgress);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") autoSaveProgress();
+      });
+
+      function updateHubUI() {
+        if (!player) return;
+        const maxUnlocked = Math.max(1, player.maxDungeonUnlocked || 1);
+        selectedHubDungeonId = Math.max(1, Math.min(maxUnlocked, selectedHubDungeonId));
+        window.currentDungeonId = selectedHubDungeonId;
+
+        document.getElementById("hubPlayerName").textContent = PLAYER_NAME;
+        document.getElementById("hubLvlNum").textContent = player.level;
+        const xpPct = Math.min(100, Math.round((player.xp / Math.max(1, player.xpToNext)) * 100));
+        document.getElementById("hubXpFill").style.width = `${xpPct}%`;
+        document.getElementById("hubGoldNum").textContent = player.gold;
+        document.getElementById("hubPlaytime").textContent = formatPlaytime(playtimeSeconds);
+
+        const eq = player.equippedWeapon;
+        document.getElementById("hubEquippedWpn").textContent = eq ? `${eq.name} +${eq.level}` : "Blaster Base +1";
+
+        document.getElementById("hubStatHp").textContent = player.maxHp;
+        document.getElementById("hubStatDmg").textContent = player.totalDamage;
+        document.getElementById("hubStatDef").textContent = player.defense;
+        document.getElementById("hubStatSpd").textContent = player.speed.toFixed(1);
+        document.getElementById("hubStatScore").textContent = score;
+
+        const spBadge = document.getElementById("hubSpBadge");
+        if (player.skillPoints > 0) {
+          spBadge.textContent = `+${player.skillPoints}`;
+          spBadge.classList.remove("hidden");
+        } else {
+          spBadge.classList.add("hidden");
+        }
+      }
+
+      window.selectPlayModeTab = (tabName) => {
+        const isDungeon = tabName === "dungeon";
+        document.getElementById("modeTabDungeon").classList.toggle("active", isDungeon);
+        document.getElementById("modeTabSoon").classList.toggle("active", !isDungeon);
+        document.getElementById("playPanelDungeon").classList.toggle("hidden", !isDungeon);
+        document.getElementById("playPanelSoon").classList.toggle("hidden", isDungeon);
+        SFX.swap();
+      };
+
+      function renderDungeonSelectorModal() {
+        if (!player) return;
+        const allDungeons = DUNGEON_DATA.getAll();
+        const total = Math.max(1, allDungeons.length);
+        const maxUnlocked = Math.max(1, player.maxDungeonUnlocked || 1);
+
+        selectedHubDungeonId = Math.max(1, Math.min(total, selectedHubDungeonId));
+        const dInfo = DUNGEON_DATA.getDungeon(selectedHubDungeonId);
+        const isUnlocked = dInfo.id <= maxUnlocked;
+        const isAstral = dInfo.universe === "astral";
+
+        const card = document.getElementById("floatingDungeonCard");
+        card.classList.toggle("locked", !isUnlocked);
+        card.classList.toggle("astral-card", isUnlocked && isAstral);
+
+        document.getElementById("dngModalBadge").textContent = isUnlocked
+          ? `${(dInfo.universeLabel || "OCÉANO ABISAL").toUpperCase()} · ${dInfo.id} / ${total}`
+          : `🔒 BLOQUEADA · COMPLETÁ MAZMORRA ${dInfo.id - 1}`;
+
+        document.getElementById("dngModalTitle").textContent = `MAZMORRA ${dInfo.id} · ${dInfo.name.toUpperCase()}`;
+        document.getElementById("dngModalSub").textContent = dInfo.subtitle || `Sector Abisal ${dInfo.id}`;
+
+        const bossName = (dInfo.boss && dInfo.boss.name) || "Guardián Abisal";
+        const sectorsCount = dInfo.sectors || dInfo.totalWaves || 4;
+        document.getElementById("dngModalPills").innerHTML = `
+          <span class="dng-pill">🌊 ${sectorsCount} ETAPAS</span>
+          <span class="dng-pill">☠ ${bossName}</span>
+          <span class="dng-pill">💰 BOTÍN x${dInfo.id}</span>
+        `;
+
+        const enterBtn = document.getElementById("dngModalEnterBtn");
+        enterBtn.disabled = !isUnlocked;
+        enterBtn.textContent = isUnlocked ? `⚔️ ENTRAR A MAZMORRA ${dInfo.id}` : `🔒 MAZMORRA BLOQUEADA`;
+
+        document.getElementById("modalPrevDungeon").disabled = selectedHubDungeonId <= 1;
+        document.getElementById("modalNextDungeon").disabled = selectedHubDungeonId >= total;
+      }
+
+      window.openDungeonSelectorModal = () => {
+        if (!player) return;
+        SFX.init();
+        const maxUnlocked = Math.max(1, player.maxDungeonUnlocked || 1);
+        if (selectedHubDungeonId > maxUnlocked) selectedHubDungeonId = maxUnlocked;
+        window.selectPlayModeTab("dungeon");
+        renderDungeonSelectorModal();
+        document.getElementById("modal-dungeons").classList.remove("hidden");
+      };
+
+      window.closeDungeonSelectorModal = () => {
+        document.getElementById("modal-dungeons").classList.add("hidden");
+      };
+
+      document.getElementById("modalPrevDungeon").addEventListener("click", () => {
+        if (selectedHubDungeonId > 1) {
+          selectedHubDungeonId--;
+          SFX.swap();
+          renderDungeonSelectorModal();
+        }
+      });
+
+      document.getElementById("modalNextDungeon").addEventListener("click", () => {
+        const total = Math.max(1, DUNGEON_DATA.getAll().length);
+        if (selectedHubDungeonId < total) {
+          selectedHubDungeonId++;
+          SFX.swap();
+          renderDungeonSelectorModal();
+        }
+      });
+
+      document.getElementById("dngModalEnterBtn").addEventListener("click", () => {
+        const maxUnlocked = player ? player.maxDungeonUnlocked || 1 : 1;
+        if (selectedHubDungeonId > maxUnlocked) return;
+        window.closeDungeonSelectorModal();
+        launchDungeonFromHub(selectedHubDungeonId);
+      });
+
+      document.getElementById("hubQuickPlayBtn").addEventListener("click", () => {
+        window.openDungeonSelectorModal();
+      });
+
+      function renderWeaponShopStoreItems() {
+        if (!player) return;
+        const storeContainer = document.getElementById("weaponStoreList");
+        if (!storeContainer) return;
+
+        const allCatalog = (typeof GAME_DATA !== "undefined" && GAME_DATA.WEAPONS) ? Object.values(GAME_DATA.WEAPONS) : [];
+        const unowned = allCatalog.filter(
+          (w) => w.id !== "base_blaster" && !player.inventory.some((inv) => inv.templateId === w.id)
+        );
+
+        let html = "";
+        unowned.forEach((w) => {
+          const iconUrl = typeof SHARK_ASSET_CACHE !== "undefined"
+            ? SHARK_ASSET_CACHE.getWeaponIconUrl(w)
+            : w.imageSrc || `${w.id}.png`;
+          const price = w.price || 50;
+          const canBuy = player.gold >= price;
+          html += `
+            <div class="compact-card">
+              <div class="wpn-thumb"><img src="${iconUrl}" data-wpn-icon="${w.id}" alt="${w.name}" /></div>
+              <div class="card-info">
+                <div class="card-title">${w.name} <span class="lvl-pill" style="color:#facc15">NUEVA</span></div>
+                <div class="card-sub">Daño: ${w.baseDamage} · ${w.desc || "Arma especial"}</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn-mini btn-gold" type="button" ${canBuy ? "" : "disabled"} onclick="window.uiBuyWeapon('${w.id}', ${price})">
+                  COMPRAR ${price}g
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        const potionCost = (typeof GAME_DATA !== "undefined" && GAME_DATA.POTION_COST) || 15;
+        const canHeal = player.gold >= potionCost && player.hp < player.maxHp;
+        html += `
+          <div class="compact-card">
+            <div class="wpn-thumb" style="font-size:18px">🧪</div>
+            <div class="card-info">
+              <div class="card-title">Poción Abisal (+60 HP)</div>
+              <div class="card-sub">Vida actual: ${Math.ceil(player.hp)}/${player.maxHp}</div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-mini btn-cyan" type="button" ${canHeal ? "" : "disabled"} onclick="window.uiBuyPotion()">
+                ${potionCost}g
+              </button>
+            </div>
+          </div>
+        `;
+        storeContainer.innerHTML = html;
+      }
+
+      window.openWeaponShopModal = () => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        ui.openModal("weapons");
+        renderWeaponShopStoreItems();
+      };
+
+      function getHubSharkX() {
+        return canvas.width * 0.42 - (player ? player.width * 0.5 : 21);
+      }
+
+      function prepareHubState() {
+        controls.resetJoystick();
+        collectAllRemainingPickups();
+
+        if (player) {
+          player.recalcStats(true);
+          player.vx = 0;
+          player.vy = 0;
+          player.facing = 1;
+          player.aimAngle = 0;
+          player.onGround = true;
+        }
+
+        enemies = [];
+        projectiles = [];
+        pickups = [];
+        vfx.clear();
+        bossSpawned = false;
+        boss = null;
+        bossChest = null;
+        chestTransitionTimer = 0;
+        cameraX = 0;
+        dungeonBannerTimer = 0;
+
+        gameState = "hub";
+        resizeCanvas();
+
+        if (player) {
+          player.x = getHubSharkX();
+          player.y = floorY - player.height;
+        }
+
+        gameOverScreen.classList.add("hidden");
+        hudEl.classList.add("hidden");
+        bossHudEl.classList.add("hidden");
+        touchControlsEl.classList.add("hidden");
+        ui.closeModal(true);
+        window.closeDungeonSelectorModal();
+
+        hubScreen.classList.remove("hidden");
+        updateHubUI();
+      }
+
+      function enterHub() {
+        prepareHubState();
+        autoSaveProgress();
+      }
+
+      window.retreatToHub = () => {
+        if (gameState !== "playing" && gameState !== "paused") return;
+        SFX.swap();
+        enterHub();
+      };
+
+      window.openMenuModal = (id) => document.getElementById(id).classList.remove("hidden");
+      window.closeMenuModal = (id) => document.getElementById(id).classList.add("hidden");
+
+      document.getElementById("endRankingBtn").addEventListener("click", () => {
+        ui.renderRanking();
+        window.openMenuModal("modal-ranking");
+      });
+
+      document.getElementById("returnHubBtn").addEventListener("click", () => {
+        SFX.swap();
+        enterHub();
+      });
+
+      document.getElementById("saveRankBtn").addEventListener("click", () => {
+        if (rankSubmitted) return;
+        const nameVal = document.getElementById("rankNameInput").value || PLAYER_NAME;
+        const label = `Mazmorra ${currentDungeon.id} · Nv.${player ? player.level : 1}`;
+        STORAGE_MANAGER.addScore(nameVal, score, label);
+        rankSubmitted = true;
+        const btn = document.getElementById("saveRankBtn");
+        btn.textContent = "SUBIDO ✓";
+        btn.disabled = true;
+        SFX.coin();
+      });
+
+      function waitMs(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function waitAnimationFrames(count = 2) {
+        return new Promise((resolve) => {
+          let left = count;
+          function step() {
+            left--;
+            if (left <= 0) resolve();
+            else requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      function warmUpTextures() {
+        try {
+          EnemyRenderer.preloadAll();
+          if (typeof SHARK_ASSET_CACHE !== "undefined") {
+            if (typeof SHARK_ASSET_CACHE.preloadAll === "function") SHARK_ASSET_CACHE.preloadAll();
+            if (typeof GAME_DATA !== "undefined" && GAME_DATA.WEAPONS) {
+              Object.values(GAME_DATA.WEAPONS).forEach((w) => {
+                if (typeof SHARK_ASSET_CACHE.ensureWeaponLoaded === "function") {
+                  SHARK_ASSET_CACHE.ensureWeaponLoaded(w);
+                }
+              });
+            }
+          }
+        } catch (_) {}
+      }
+
+      async function waitForAllTexturesDecoded() {
+        const startTime = performance.now();
+        const MAX_WAIT_MS = 8500;
+
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([document.fonts.ready, waitMs(1200)]);
+        }
+
+        for (let pass = 0; pass < 2; pass++) {
+          const allImgs = new Set([
+            ...(window.__trackedImages || []),
+            ...Array.from(document.images || [])
+          ]);
+
+          const candidates = Array.from(allImgs).filter((img) => img && img.src);
+          if (candidates.length === 0) {
+            await waitMs(120);
+            continue;
+          }
+
+          const tasks = candidates.map(async (img) => {
+            if (!img.complete) {
+              await new Promise((resolve) => {
+                let settled = false;
+                const finish = () => {
+                  if (settled) return;
+                  settled = true;
+                  img.removeEventListener("load", finish);
+                  img.removeEventListener("error", finish);
+                  resolve();
+                };
+                img.addEventListener("load", finish);
+                img.addEventListener("error", finish);
+                setTimeout(finish, Math.max(450, MAX_WAIT_MS - (performance.now() - startTime)));
+              });
+            }
+            if (img.naturalWidth > 0 && typeof img.decode === "function") {
+              await Promise.race([img.decode().catch(() => {}), waitMs(1200)]);
+            }
+          });
+
+          await Promise.all(tasks);
+          await waitMs(80);
+        }
+      }
+
+      async function initializeAndPreloadAll() {
+        loadingBar.setStage(50, "Cargando partida y datos abisales...", 1.35);
+        initBubbles();
+
+        const savedData = loadAutoSaveData();
+        player = new Player(48, floorY - 60);
+
+        if (savedData) {
+          player.importState(savedData, floorY);
+          score = savedData.score || 0;
+          playtimeSeconds = Number(savedData.playtimeSeconds) || 0;
+          selectedHubDungeonId = Math.max(1, Number(savedData.dungeonId) || player.maxDungeonUnlocked || 1);
+        }
+
+        player.unlockDungeon(selectedHubDungeonId);
+        ui.bind(player);
+        prepareHubState();
+        warmUpTextures();
+
+        await loadingBar.waitUntilReached(50);
+        await waitMs(200);
+
+        loadingBar.setStage(75, "Decodificando sprites de enemigos y armas...", 1.15);
+        await loadingBar.waitUntilReached(75);
+
+        await waitForAllTexturesDecoded();
+        render();
+        await waitAnimationFrames(3);
+
+        loadingBar.setStage(100, "¡Listo para cazar!", 1.3);
+        await loadingBar.waitUntilReached(100);
+        autoSaveProgress();
+        await waitMs(180);
+
+        loadingBar.stop();
+        loadingScreen.classList.add("fade-out");
+        setTimeout(() => loadingScreen.classList.add("hidden"), 360);
+      }
+
+      window.uiUpgradeSkill = (key) => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        if (player && player.upgradeSkill(key)) {
+          if (typeof player.triggerLevelUpFlare === "function") player.triggerLevelUpFlare();
+          vfx.triggerNeonLevelUp(player.x + player.width / 2, player.y + player.height / 2);
+          SFX.levelUp();
+          ui.renderSkills();
+          updateHubUI();
+          autoSaveProgress();
+        }
+      };
+
+      window.uiEquipWeapon = (uid) => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        if (player) {
+          const w = player.equipWeaponByUid(uid);
+          if (w) vfx.addFloatingText(player.x + 20, player.y - 16, w.name, w.color);
+          ui.renderWeapons();
+          renderWeaponShopStoreItems();
+          updateHubUI();
+          autoSaveProgress();
+        }
+      };
+
+      window.uiUpgradeWeapon = (uid) => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        if (player && player.upgradeWeapon(uid)) {
+          if (typeof player.triggerLevelUpFlare === "function") player.triggerLevelUpFlare();
+          vfx.triggerNeonLevelUp(player.x + player.width / 2, player.y + player.height / 2);
+          SFX.levelUp();
+          ui.renderWeapons();
+          renderWeaponShopStoreItems();
+          updateHubUI();
+          autoSaveProgress();
+        }
+      };
+
+      window.uiBuyPotion = () => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        const cost = (typeof GAME_DATA !== "undefined" && GAME_DATA.POTION_COST) || 15;
+        if (player && player.gold >= cost && player.hp < player.maxHp) {
+          player.gold -= cost;
+          player.hp = Math.min(player.maxHp, player.hp + 60);
+          SFX.coin();
+          ui.renderWeapons();
+          if (typeof ui.renderShop === "function") ui.renderShop();
+          renderWeaponShopStoreItems();
+          updateHubUI();
+          autoSaveProgress();
+        }
+      };
+
+      window.uiBuyWeapon = (id, price) => {
+        if (gameState !== "hub") return;
+        SFX.init();
+        if (player && player.gold >= price && typeof GAME_DATA !== "undefined") {
+          player.gold -= price;
+          const wpn = GAME_DATA.createWeaponInstance(id, 1);
+          player.inventory.push(wpn);
+          player.triggerWeaponSwap(wpn);
+          if (typeof player.triggerLevelUpFlare === "function") player.triggerLevelUpFlare();
+          vfx.triggerNeonLevelUp(player.x + player.width / 2, player.y + player.height / 2);
+          vfx.addFloatingText(player.x + 20, player.y - 16, `¡${wpn.name}!`, wpn.color);
+          ui.renderWeapons();
+          if (typeof ui.renderShop === "function") ui.renderShop();
+          renderWeaponShopStoreItems();
+          updateHubUI();
+          autoSaveProgress();
+        }
+      };
+
+      window.uiSelectDungeon = (dungeonId) => {
+        if (!player) return;
+        const maxUnlocked = player.maxDungeonUnlocked || 1;
+        if (dungeonId > maxUnlocked) return;
+        selectedHubDungeonId = dungeonId;
+        ui.closeModal(true);
+        if (gameState === "hub") {
+          launchDungeonFromHub(dungeonId);
+        } else {
+          enterDungeon(dungeonId, true);
+          SFX.swap();
+          autoSaveProgress();
+        }
+      };
+
+      function getDungeonDimensions() {
+        const sectors = currentDungeon ? currentDungeon.sectors || currentDungeon.totalWaves || 4 : 4;
+        const sectorScreens = currentDungeon ? currentDungeon.sectorScreens || 1.15 : 1.15;
+        const totalScreens = Math.max(4, Math.ceil(sectors * sectorScreens) + 1);
+        return { sectors, sectorScreens, totalScreens };
+      }
+
+      function resizeCanvas() {
+        const stage = controls.applyForcedLandscapeLayout();
+        canvas.height = 450;
+        canvas.width = Math.round(450 * (stage.width / stage.height));
+        floorY = gameState === "hub" ? Math.round(canvas.height * 0.76) : canvas.height - 104;
+
+        const { totalScreens } = getDungeonDimensions();
+        worldWidth = canvas.width * totalScreens;
+        bossTriggerX = worldWidth - canvas.width * 0.92;
+        buildWorld(totalScreens);
+
+        if (player) {
+          if (gameState === "hub") {
+            player.x = getHubSharkX();
+            player.y = floorY - player.height;
+          } else if (player.y + player.height > floorY) {
+            player.y = floorY - player.height;
+          }
+        }
+        if (bossChest) {
+          bossChest.y = floorY - bossChest.height;
+        }
+      }
+
+      function buildWorld(totalScreens = 6) {
+        const sw = canvas.width;
+        platforms = [];
+        if (gameState === "hub") return;
+
+        for (let s = 0; s < totalScreens; s++) {
+          const baseX = s * sw;
+          if (s === totalScreens - 1) {
+            platforms.push(
+              { x: baseX + sw * 0.12, y: floorY - 96, width: sw * 0.24, height: 14, oneWay: true },
+              { x: baseX + sw * 0.64, y: floorY - 96, width: sw * 0.24, height: 14, oneWay: true }
+            );
+          } else if (s % 2 === 0) {
+            platforms.push(
+              { x: baseX + sw * 0.12, y: floorY - 92, width: sw * 0.24, height: 14, oneWay: true },
+              { x: baseX + sw * 0.42, y: floorY - 165, width: sw * 0.24, height: 14, oneWay: true },
+              { x: baseX + sw * 0.72, y: floorY - 92, width: sw * 0.22, height: 14, oneWay: true }
+            );
+          } else {
+            platforms.push(
+              { x: baseX + sw * 0.18, y: floorY - 135, width: sw * 0.25, height: 14, oneWay: true },
+              { x: baseX + sw * 0.56, y: floorY - 95, width: sw * 0.26, height: 14, oneWay: true },
+              { x: baseX + sw * 0.62, y: floorY - 185, width: sw * 0.22, height: 14, oneWay: true }
+            );
+          }
+        }
+      }
+
+      function initBubbles() {
+        bubbles = [];
+        for (let i = 0; i < 32; i++) {
+          bubbles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * floorY,
+            r: 1.5 + Math.random() * 3.2,
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: -(0.5 + Math.random() * 1.1)
+          });
+        }
+      }
+
+      function spawnBubble(x, y, vx, vy) {
+        bubbles.push({
+          x: x - cameraX,
+          y,
+          r: 2 + Math.random() * 2.5,
+          vx: vx || (Math.random() - 0.5) * 1.5,
+          vy: vy || -(1 + Math.random() * 1.5)
+        });
+        if (bubbles.length > 75) bubbles.shift();
+      }
+
+      function detonateBomb(b) {
+        SFX.explosion();
+        vfx.triggerShake(b.isPower ? 16 : 11);
+        vfx.addShockwaveRing(b.x, b.y, b.blastRadius, b.isPower);
+        vfx.spawnExplosion(b.x, b.y, "#ffffff", b.isPower ? 18 : 10);
+        vfx.spawnExplosion(b.x, b.y, "#fb923c", b.isPower ? 24 : 16);
+        vfx.spawnExplosion(b.x, b.y, "#fef08a", b.isPower ? 16 : 10);
+
+        for (const e of enemies) {
+          if (!e) continue;
+          const ex = e.x + e.width / 2;
+          const ey = e.y + e.height / 2;
+          const dist = Math.hypot(ex - b.x, ey - b.y);
+          if (dist <= b.blastRadius + e.width * 0.5) {
+            const falloff = Math.max(0.55, 1 - dist / (b.blastRadius + 40));
+            const dmg = Math.round(b.damage * falloff);
+            e.hp -= dmg;
+            e.hitFlash = 6;
+            vfx.addFloatingText(ex, e.y - 6, `${dmg}`, "#fdba74");
+          }
+        }
+      }
+
+      function showBanner(mainText, subText, duration = 115, accentColor = "#22d3ee") {
+        bannerMainText = mainText;
+        bannerSubText = subText || "";
+        bannerAccent = accentColor;
+        dungeonBannerMax = Math.max(1, duration);
+        dungeonBannerTimer = duration;
+      }
+
+      function collectAllRemainingPickups() {
+        if (!player || pickups.length === 0) return;
+        let leveled = false;
+        for (const p of pickups) {
+          if (p.kind === "xp") {
+            runXpEarned += p.value;
+            if (player.addXp(p.value)) leveled = true;
+          } else if (p.kind === "gold") {
+            runGoldEarned += p.value;
+            player.gold += p.value;
+          } else if (p.kind === "hp") {
+            player.hp = Math.min(player.maxHp, player.hp + p.value);
+          }
+        }
+        if (leveled) {
+          SFX.levelUp();
+          vfx.triggerNeonLevelUp(player.x + player.width / 2, player.y + player.height / 2);
+        }
+        pickups.length = 0;
+        autoSaveProgress();
+      }
+
+      function buildEnemyEntityFromConfig(cfg, spawnX, customY = null, dir = -1, isDispersed = false) {
+        const isGround = cfg.kind === "crab" || !cfg.flying;
+        const baseY = customY !== null
+          ? Math.max(54, Math.min(floorY - cfg.height, customY))
+          : isGround
+          ? floorY - cfg.height
+          : Math.max(58, Math.min(floorY - cfg.height - 46, floorY - 102 - Math.random() * 78));
+
+        return {
+          type: cfg.kind,
+          kind: cfg.kind,
+          universe: cfg.universe || currentDungeon.universe || "abyss",
+          aggroRange: cfg.aggroRange || 380,
+          preferredDist: cfg.preferredDist || 40,
+          flying: Boolean(cfg.flying),
+          enemyLevel: cfg.enemyLevel,
+          x: spawnX,
+          y: baseY,
+          baseY,
+          isDispersed,
+          width: cfg.width,
+          height: cfg.height,
+          vx: dir * (cfg.speed + Math.random() * 0.25),
+          baseSpeed: cfg.speed,
+          facing: dir,
+          hp: cfg.hp,
+          maxHp: cfg.maxHp,
+          damage: cfg.damage,
+          points: cfg.points,
+          goldCount: cfg.goldCount,
+          xpCount: cfg.xpCount,
+          phase: Math.random() * Math.PI * 2,
+          shootCooldown: 110 + Math.floor(Math.random() * 65),
+          inflateTimer: 0,
+          cooldown: 0,
+          state: "swim",
+          stateTimer: 90 + Math.floor(Math.random() * 45),
+          lungeDir: dir,
+          hitFlash: 0
+        };
+      }
+
+      function enterDungeon(dungeonId, resetPlayerPosition = true) {
+        collectAllRemainingPickups();
+
+        currentDungeon = DUNGEON_DATA.getDungeon(dungeonId);
+        window.currentDungeonId = currentDungeon.id;
+        currentSector = 1;
+        bossSpawned = false;
+        boss = null;
+        bossChest = null;
+        chestTransitionTimer = 0;
+        enemies = [];
+        projectiles = [];
+        pickups = [];
+        vfx.clear();
+        spawnTimer = 55;
+        ambientTimer = currentDungeon.ambientFarmFrames || 240;
+
+        if (player) player.unlockDungeon(currentDungeon.id);
+        resizeCanvas();
+
+        if (resetPlayerPosition && player) {
+          player.x = 48;
+          player.y = floorY - player.height;
+          player.vx = 0;
+          player.vy = 0;
+          cameraX = 0;
+        }
+
+        const initialSpawns = DUNGEON_DATA.getDispersedSpawns(currentDungeon, bossTriggerX, floorY);
+        for (const sp of initialSpawns) {
+          enemies.push(buildEnemyEntityFromConfig(sp, sp.x, sp.y, -1, true));
+        }
+
+        const totalSectors = currentDungeon.sectors || currentDungeon.totalWaves || 4;
+        showBanner(
+          `MAZMORRA ${currentDungeon.id} · ${currentDungeon.name.toUpperCase()}`,
+          `ETAPA 1 DE ${totalSectors} · ${currentDungeon.subtitle}`,
+          125,
+          "#22d3ee"
+        );
+      }
+
+      function launchDungeonFromHub(dungeonId) {
+        controls.enterFullScreen();
+        SFX.init();
+        controls.resetJoystick();
+        initBubbles();
+
+        runGoldEarned = 0;
+        runXpEarned = 0;
+        if (player) player.recalcStats(true);
+
+        hubScreen.classList.add("hidden");
+        gameOverScreen.classList.add("hidden");
+        ui.closeModal(true);
+        window.closeDungeonSelectorModal();
+
+        hudEl.classList.remove("hidden");
+        touchControlsEl.classList.remove("hidden");
+        gameState = "playing";
+
+        enterDungeon(dungeonId, true);
+        SFX.swap();
+      }
+
+      function spawnDungeonMonster(forcedType = null) {
+        const cfg = DUNGEON_DATA.createEnemyConfig(currentDungeon, currentSector, forcedType);
+        const allowBehind = cameraX > 90 && Math.random() < 0.24;
+        const spawnX = allowBehind
+          ? Math.max(12, cameraX - 28)
+          : Math.min(worldWidth - 60, cameraX + canvas.width + 16 + Math.random() * 85);
+
+        const dir = allowBehind ? 1 : -1;
+        enemies.push(buildEnemyEntityFromConfig(cfg, spawnX, null, dir, false));
+      }
+
+      function spawnDungeonBoss() {
+        bossSpawned = true;
+        SFX.bossRoar();
+        vfx.triggerShake(18);
+        const bCfg = currentDungeon.boss || {
+          name: "REY TENAZA NEÓN",
+          hp: 320,
+          damage: 10,
+          points: 900,
+          goldCoins: 24,
+          xpOrbs: 20
+        };
+        const startY = Math.max(60, floorY - 132);
+        boss = {
+          type: "boss",
+          kind: "boss",
+          universe: currentDungeon.universe || "abyss",
+          name: bCfg.name,
+          x: worldWidth - 150,
+          y: startY,
+          baseY: startY,
+          width: 108,
+          height: 112,
+          vx: -1.05,
+          facing: -1,
+          hp: bCfg.hp,
+          maxHp: bCfg.hp,
+          damage: bCfg.damage,
+          points: bCfg.points,
+          goldCount: bCfg.goldCoins || 24,
+          xpCount: bCfg.xpOrbs || 20,
+          phase: 0,
+          attackTimer: 105,
+          attackIndex: 0,
+          hitFlash: 0
+        };
+        enemies.push(boss);
+
+        if (bossHudTitleEl) bossHudTitleEl.textContent = `☠ ${bCfg.name.toUpperCase()} ☠`;
+        showBanner(`FIN DE MAZMORRA ${currentDungeon.id}`, `GUARDIÁN: ${bCfg.name}`, 110, "#fda4af");
+      }
+
+      function spawnBossChest(cx) {
+        const bossArenaStart = worldWidth - canvas.width;
+        const clampedX = Math.max(bossArenaStart + 44, Math.min(worldWidth - 88, cx - 23));
+        const bCfg = currentDungeon.boss || {};
+        bossChest = {
+          x: clampedX,
+          y: floorY - 36,
+          width: 46,
+          height: 36,
+          opened: false,
+          openTimer: 0,
+          pulse: 0,
+          goldCoins: (bCfg.goldCoins || 24) + currentDungeon.id * 6,
+          xpOrbs: (bCfg.xpOrbs || 20) + currentDungeon.id * 4,
+          nextDungeonId: Math.min(DUNGEON_DATA.getAll().length, currentDungeon.id + 1)
+        };
+        SFX.coin();
+        vfx.spawnExplosion(clampedX + 23, floorY - 18, "#facc15", 20);
+        showBanner(`¡JEFE DERROTADO!`, `ACERCATE AL COFRE DEL TESORO`, 110, "#facc15");
+      }
+
+      function openBossChest() {
+        if (!bossChest || bossChest.opened) return;
+        bossChest.opened = true;
+        bossChest.openTimer = 1;
+        chestTransitionTimer = 135;
+        vfx.triggerShake(14);
+        SFX.levelUp();
+        SFX.coin();
+
+        const cx = bossChest.x + bossChest.width / 2;
+        const cy = bossChest.y + 10;
+
+        vfx.spawnExplosion(cx, cy, "#facc15", 26);
+        vfx.spawnExplosion(cx, cy, "#22d3ee", 20);
+
+        for (let c = 0; c < (bossChest.goldCoins || 24); c++) {
+          pickups.push({
+            x: cx + (Math.random() - 0.5) * 28,
+            y: cy,
+            vx: (Math.random() - 0.5) * 6.8,
+            vy: -(3.6 + Math.random() * 3.4),
+            spin: Math.random() * Math.PI * 2,
+            kind: "gold",
+            value: 1,
+            magnetAll: true
+          });
+        }
+
+        for (let x = 0; x < (bossChest.xpOrbs || 20); x++) {
+          pickups.push({
+            x: cx + (Math.random() - 0.5) * 28,
+            y: cy,
+            vx: (Math.random() - 0.5) * 6.4,
+            vy: -(3.4 + Math.random() * 3.2),
+            spin: Math.random() * Math.PI * 2,
+            kind: "xp",
+            value: 1,
+            magnetAll: true
+          });
+        }
+
+        pickups.push({
+          x: cx,
+          y: cy,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -4.2,
+          spin: 0,
+          kind: "hp",
+          value: Math.max(40, Math.round(player.maxHp * 0.5)),
+          magnetAll: true
+        });
+
+        score += 500 * currentDungeon.id;
+        const nextId = bossChest.nextDungeonId;
+        player.unlockDungeon(nextId);
+        selectedHubDungeonId = nextId;
+        autoSaveProgress();
+
+        showBanner(`¡TESORO ABIERTO!`, `RECOLECTANDO RECOMPENSAS...`, 120, "#4ade80");
+      }
+
+      function dropMonsterLoot(cx, cy, enemy) {
+        const isBoss = enemy && enemy.type === "boss";
+        const safeY = Math.min(cy, floorY - 16);
+
+        const coinCount = isBoss ? 8 : (enemy && enemy.goldCount) || 1;
+        for (let c = 0; c < coinCount; c++) {
+          pickups.push({
+            x: cx + (Math.random() - 0.5) * (isBoss ? 40 : 20),
+            y: safeY,
+            vx: (Math.random() - 0.5) * (isBoss ? 5.5 : 4.0),
+            vy: -(2.5 + Math.random() * 2.8),
+            spin: Math.random() * Math.PI * 2,
+            kind: "gold",
+            value: 1
+          });
+        }
+
+        const xpCount = isBoss ? 8 : (enemy && enemy.xpCount) || 1;
+        for (let x = 0; x < xpCount; x++) {
+          pickups.push({
+            x: cx + (Math.random() - 0.5) * (isBoss ? 40 : 20),
+            y: safeY,
+            vx: (Math.random() - 0.5) * (isBoss ? 5.2 : 3.6),
+            vy: -(2.3 + Math.random() * 2.6),
+            spin: Math.random() * Math.PI * 2,
+            kind: "xp",
+            value: 1
+          });
+        }
+
+        if (!isBoss && Math.random() < 0.08) {
+          pickups.push({ x: cx, y: safeY, vx: (Math.random() - 0.5) * 2.6, vy: -3.4, spin: 0, kind: "hp", value: 12 });
+        }
+      }
+
+      function endRunScreen(isVictory) {
+        collectAllRemainingPickups();
+        gameState = "gameover";
+        controls.resetJoystick();
+        rankSubmitted = false;
+
+        hudEl.classList.add("hidden");
+        bossHudEl.classList.add("hidden");
+        touchControlsEl.classList.add("hidden");
+
+        if (player) {
+          player.recalcStats(true);
+          autoSaveProgress();
+        }
+
+        const saveRankBtn = document.getElementById("saveRankBtn");
+        saveRankBtn.textContent = "SUBIR PTS";
+        saveRankBtn.disabled = false;
+        document.getElementById("rankNameInput").value = PLAYER_NAME;
+
+        const endTag = document.getElementById("endTag");
+        const endTitle = document.getElementById("endTitle");
+        const endCard = document.getElementById("endCard");
+        const unlockEl = document.getElementById("runUnlockSummary");
+
+        document.getElementById("runGoldSummary").textContent = runGoldEarned;
+        document.getElementById("runXpSummary").textContent = runXpEarned;
+
+        if (isVictory) {
+          const nextId = Math.min(DUNGEON_DATA.getAll().length, currentDungeon.id + 1);
+          endTag.textContent = `¡MAZMORRA ${currentDungeon.id} COMPLETADA!`;
+          endTag.style.borderColor = "#22c55e";
+          endTag.style.color = "#4ade80";
+          endTag.style.background = "rgba(34, 197, 94, 0.16)";
+          endTitle.textContent = "¡VICTORIA!";
+          endTitle.className = "game-logo end-victory";
+          endCard.style.borderColor = "rgba(34, 197, 94, 0.7)";
+          endCard.style.boxShadow = "0 0 42px rgba(34, 197, 94, 0.3)";
+          unlockEl.textContent = nextId > currentDungeon.id ? `MAZMORRA ${nextId} DESBLOQUEADA` : `¡CAMPAÑA ABISAL DOMINADA!`;
+          unlockEl.style.color = "#4ade80";
+        } else {
+          endTag.textContent = "REGRESO A LA BASE";
+          endTag.style.borderColor = "#ef4444";
+          endTag.style.color = "#f87171";
+          endTag.style.background = "rgba(239, 68, 68, 0.16)";
+          endTitle.textContent = "¡DERROTA!";
+          endTitle.className = "game-logo end-defeat";
+          endCard.style.borderColor = "rgba(239, 68, 68, 0.7)";
+          endCard.style.boxShadow = "0 0 42px rgba(239, 68, 68, 0.3)";
+          unlockEl.textContent = "AVANCE GUARDADO";
+          unlockEl.style.color = "#facc15";
+        }
+
+        document.getElementById("finalWave").textContent = `MAZMORRA ${currentDungeon.id}`;
+        document.getElementById("finalLevel").textContent = player ? player.level : 1;
+        document.getElementById("finalScore").textContent = score;
+        gameOverScreen.classList.remove("hidden");
+      }
+
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+      }
+
+      function update() {
+        animClock += 0.06;
+
+        if (gameState !== "loading") {
+          playtimeFrameCounter++;
+          if (playtimeFrameCounter >= 60) {
+            playtimeFrameCounter = 0;
+            playtimeSeconds++;
+            if (gameState === "hub") {
+              const ptEl = document.getElementById("hubPlaytime");
+              if (ptEl) ptEl.textContent = formatPlaytime(playtimeSeconds);
+            }
+          }
+        }
+
+        for (const b of bubbles) {
+          b.x += b.vx;
+          b.y += b.vy;
+          if (b.y < -10) {
+            b.y = floorY;
+            b.x = Math.random() * canvas.width;
+          }
+        }
+
+        if (gameState === "hub" && player) {
+          player.idleAnimTime = (player.idleAnimTime || 0) + 0.06;
+          if (player.levelUpFlareTimer > 0) player.levelUpFlareTimer--;
+          if (player.upgradeBurstTimer > 0) player.upgradeBurstTimer--;
+          if (player.swapTimer > 0) player.swapTimer--;
+          if (typeof player.squashX === "number") player.squashX += (1 - player.squashX) * 0.22;
+          if (typeof player.squashY === "number") player.squashY += (1 - player.squashY) * 0.22;
+          if (Array.isArray(player.levelUpParticles)) {
+            for (let i = player.levelUpParticles.length - 1; i >= 0; i--) {
+              const lp = player.levelUpParticles[i];
+              lp.x += lp.vx;
+              lp.y += lp.vy;
+              lp.vx *= 0.96;
+              lp.vy *= 0.96;
+              lp.life--;
+              if (lp.life <= 0) player.levelUpParticles.splice(i, 1);
+            }
+          }
+          vfx.update(false);
+          return;
+        }
+
+        if (gameState !== "playing") return;
+
+        vfx.update(true);
+        if (dungeonBannerTimer > 0) dungeonBannerTimer--;
+
+        const input = controls.getInput();
+
+        if (input.swap && !swapHeld) {
+          const w = player.cycleWeapon();
+          if (w) {
+            vfx.addFloatingText(player.x + 20, player.y - 16, `${w.name}`, w.color);
+            autoSaveProgress();
+          }
+        }
+        swapHeld = input.swap;
+
+        const bossArenaStart = worldWidth - canvas.width;
+        const inBossEncounter = bossSpawned && ((boss && boss.hp > 0) || (bossChest && !bossChest.opened));
+        const minWalkX = inBossEncounter ? bossArenaStart : 0;
+        const maxWalkX = worldWidth;
+
+        player.update(input, platforms, minWalkX, maxWalkX, floorY, spawnBubble);
+
+        if (bossChest) {
+          bossChest.pulse += 0.09;
+          if (bossChest.opened) {
+            bossChest.openTimer++;
+            if (chestTransitionTimer > 0) {
+              chestTransitionTimer--;
+              if (chestTransitionTimer === 0) {
+                endRunScreen(true);
+                return;
+              }
+            }
+          } else if (rectsOverlap(player, bossChest)) {
+            openBossChest();
+          }
+        }
+
+        const totalSectors = currentDungeon.sectors || currentDungeon.totalWaves || 4;
+        const sectorWidth = Math.max(1, bossTriggerX / totalSectors);
+        const computedSector = Math.min(totalSectors, Math.max(1, Math.floor(player.x / sectorWidth) + 1));
+        if (computedSector !== currentSector) {
+          const advancing = computedSector > currentSector;
+          currentSector = computedSector;
+          if (advancing && !bossSpawned) {
+            showBanner(`ETAPA ${currentSector} DE ${totalSectors}`, `MAZMORRA ${currentDungeon.id} · ${currentDungeon.name.toUpperCase()}`, 95, "#38bdf8");
+          }
+        }
+
+        if (inBossEncounter) {
+          cameraX += (bossArenaStart - cameraX) * 0.15;
+        } else {
+          const desiredCam = player.x + player.width / 2 - canvas.width * 0.36;
+          const clampedCam = Math.max(0, Math.min(worldWidth - canvas.width, desiredCam));
+          cameraX += (clampedCam - cameraX) * 0.14;
+        }
+
+        if (!bossSpawned && player.x >= bossTriggerX) {
+          spawnDungeonBoss();
+        }
+
+        if (input.shoot) {
+          player.shoot(projectiles);
+        }
+
+        if (!bossSpawned) {
+          const activeNearby = enemies.filter((e) => e && Math.abs(e.x - player.x) < canvas.width * 1.15).length;
+          const maxOnField = currentDungeon.maxActiveEnemies || 5;
+
+          if (activeNearby < maxOnField) {
+            spawnTimer--;
+            if (spawnTimer <= 0) {
+              spawnDungeonMonster();
+              const baseCd = currentDungeon.spawnCooldownFrames || 95;
+              spawnTimer = Math.max(48, Math.round(baseCd - currentSector * 3 + Math.random() * 24));
+            }
+          }
+
+          ambientTimer--;
+          if (ambientTimer <= 0) {
+            ambientTimer = currentDungeon.ambientFarmFrames || 240;
+            if (activeNearby < maxOnField) spawnDungeonMonster();
+          }
+        }
+
+        const playerCx = player.x + player.width * 0.5;
+        const playerCy = player.y + player.height * 0.5;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (!e) continue;
+
+          e.phase += 0.08;
+          if (e.hitFlash > 0) e.hitFlash--;
+
+          if (e.type !== "boss" && !e.isDispersed && e.x < cameraX - canvas.width * 0.9) {
+            enemies.splice(i, 1);
+            continue;
+          }
+
+          const ex = e.x + e.width * 0.5;
+          const ey = e.y + e.height * 0.5;
+          const dxPlayer = playerCx - ex;
+          const dyPlayer = playerCy - ey;
+          const distToPlayer = Math.hypot(dxPlayer, dyPlayer);
+          const dirToPlayer = dxPlayer >= 0 ? 1 : -1;
+          const inAggro = distToPlayer <= (e.aggroRange || 380);
+
+          if (e.type === "crab") {
+            const spd = inAggro ? (e.baseSpeed || 1.2) * 1.45 : Math.abs(e.vx) || 1.2;
+            if (inAggro) e.vx = dirToPlayer * spd;
+            e.x += e.vx;
+            e.y = floorY - e.height;
+            if (e.x <= 4 && e.vx < 0) e.vx = Math.abs(e.vx);
+            if (e.x + e.width >= worldWidth - 4 && e.vx > 0) e.vx = -Math.abs(e.vx);
+            e.facing = e.vx >= 0 ? 1 : -1;
+          } else if (e.type === "jelly" || e.type === "jellyfish") {
+            if (inAggro) {
+              const pref = e.preferredDist || 175;
+              if (Math.abs(dxPlayer) > pref + 24) e.vx = dirToPlayer * (e.baseSpeed || 1.0);
+              else if (Math.abs(dxPlayer) < pref - 24) e.vx = -dirToPlayer * (e.baseSpeed || 1.0) * 0.85;
+              else e.vx *= 0.9;
+            }
+            e.x += e.vx;
+            e.y = e.baseY + Math.sin(e.phase) * 18;
+            if (e.x <= 8 && e.vx < 0) e.vx = Math.abs(e.vx);
+            if (e.x + e.width >= worldWidth - 8 && e.vx > 0) e.vx = -Math.abs(e.vx);
+            e.facing = dirToPlayer;
+
+            e.shootCooldown--;
+            if (e.shootCooldown <= 0 && distToPlayer < canvas.width * 0.78) {
+              e.shootCooldown = Math.max(120, 190 - currentDungeon.id * 10);
+              const dist = distToPlayer || 1;
+              projectiles.push({
+                kind: "enemy",
+                x: ex,
+                y: ey,
+                vx: (dxPlayer / dist) * 3.6,
+                vy: (dyPlayer / dist) * 3.6,
+                radius: 5.2,
+                damage: e.damage,
+                fromPlayer: false,
+                color: "#e879f9"
+              });
+            }
+          } else if (e.type === "puffer") {
+            if (inAggro && e.inflateTimer <= 0) e.vx = dirToPlayer * (e.baseSpeed || 0.95);
+            e.x += e.vx;
+            e.y = e.baseY + Math.sin(e.phase * 0.8) * 14;
+            if (e.x <= 8 && e.vx < 0) e.vx = Math.abs(e.vx);
+            if (e.x + e.width >= worldWidth - 8 && e.vx > 0) e.vx = -Math.abs(e.vx);
+            e.facing = e.vx >= 0 ? 1 : -1;
+
+            if (e.cooldown > 0) e.cooldown--;
+            if (e.inflateTimer > 0) {
+              e.inflateTimer--;
+              if (e.inflateTimer === 1) {
+                SFX.shoot("shotgun");
+                for (let s = 0; s < 6; s++) {
+                  const ang = (Math.PI * 2 * s) / 6;
+                  projectiles.push({
+                    kind: "enemy",
+                    x: ex,
+                    y: ey,
+                    vx: Math.cos(ang) * 3.7,
+                    vy: Math.sin(ang) * 3.7,
+                    radius: 4.5,
+                    damage: e.damage,
+                    fromPlayer: false,
+                    color: "#facc15"
+                  });
+                }
+                e.cooldown = 165;
+              }
+            } else if (distToPlayer < 155 && e.cooldown <= 0) {
+              e.inflateTimer = 46;
+            }
+          } else if (e.type === "eel" || e.type === "angler") {
+            if (e.state === "swim") {
+              e.x += dirToPlayer * (e.baseSpeed || 1.45);
+              e.y = e.baseY + Math.sin(e.phase * 1.6) * 20;
+              e.facing = dirToPlayer;
+              e.stateTimer--;
+              if (e.stateTimer <= 0 && distToPlayer < canvas.width * 0.7) {
+                e.state = "charge";
+                e.stateTimer = 36;
+                e.lungeDir = dirToPlayer;
+              }
+            } else if (e.state === "charge") {
+              e.facing = e.lungeDir || dirToPlayer;
+              e.stateTimer--;
+              if (e.stateTimer <= 0) {
+                e.state = "lunge";
+                e.stateTimer = 24;
+                SFX.dash();
+              }
+            } else if (e.state === "lunge") {
+              e.x += (e.lungeDir || dirToPlayer) * 6.3;
+              e.stateTimer--;
+              if (e.stateTimer <= 0) {
+                e.state = "swim";
+                e.stateTimer = 105;
+              }
+            }
+          } else if (e.type === "boss") {
+            e.y = e.baseY + Math.sin(e.phase * 0.7) * 18;
+            e.x += e.vx;
+            e.facing = dirToPlayer;
+            if (e.x < worldWidth - canvas.width * 0.48 && e.vx < 0) e.vx = Math.abs(e.vx);
+            if (e.x + e.width > worldWidth - 16 && e.vx > 0) e.vx = -Math.abs(e.vx);
+
+            e.attackTimer--;
+            if (e.attackTimer <= 0) {
+              e.attackIndex = (e.attackIndex + 1) % 3;
+              const bx = e.x + e.width * 0.5;
+              const by = e.y + e.height * 0.45;
+
+              if (e.attackIndex === 0) {
+                SFX.shoot("bomb");
+                const baseAng = Math.atan2(playerCy - by, playerCx - bx);
+                for (let k = -1.5; k <= 1.5; k += 1) {
+                  const ang = baseAng + k * 0.18;
+                  projectiles.push({
+                    kind: "enemy",
+                    x: bx,
+                    y: by,
+                    vx: Math.cos(ang) * 4.5,
+                    vy: Math.sin(ang) * 4.5,
+                    radius: 6.2,
+                    damage: e.damage,
+                    fromPlayer: false,
+                    color: "#f43f5e"
+                  });
+                }
+                e.attackTimer = 110;
+              } else if (e.attackIndex === 1) {
+                SFX.explosion();
+                vfx.triggerShake(12);
+                const swDir = playerCx < bx ? -1 : 1;
+                projectiles.push({
+                  kind: "shockwave",
+                  x: bx + swDir * 24,
+                  y: floorY - 12,
+                  vx: swDir * 4.9,
+                  vy: 0,
+                  radius: 10,
+                  damage: Math.round(e.damage * 0.9),
+                  fromPlayer: false,
+                  color: "#fb923c"
+                });
+                e.attackTimer = 115;
+              } else {
+                if (enemies.length < 3) spawnDungeonMonster();
+                e.attackTimer = 100;
+              }
+            }
+          }
+
+          if (e.y + e.height > floorY) e.y = floorY - e.height;
+          if (e.y < 24) e.y = 24;
+
+          if (rectsOverlap(player, e)) {
+            if (player.dashTimer > 0) {
+              e.hp -= player.totalDamage * 1.4;
+              e.hitFlash = 6;
+            } else {
+              const taken = player.takeDamage(e.damage);
+              if (taken > 0) {
+                vfx.triggerShake(8);
+                vfx.addFloatingText(player.x + 15, player.y - 8, `-${taken}`, "#f87171");
+              }
+            }
+          }
+
+          if (e.hp <= 0) {
+            score += e.points;
+            vfx.triggerShake(e.type === "boss" ? 24 : 5);
+            const deadCenterX = e.x + e.width / 2;
+            const deadCenterY = e.y + e.height / 2;
+            vfx.spawnExplosion(
+              deadCenterX,
+              deadCenterY,
+              e.type === "boss" ? "#f43f5e" : e.type === "crab" ? "#fb923c" : "#e879f9",
+              e.type === "boss" ? 36 : 12
+            );
+            dropMonsterLoot(deadCenterX, deadCenterY, e);
+
+            const defeatedBoss = e.type === "boss";
+            enemies.splice(i, 1);
+
+            if (defeatedBoss) {
+              boss = null;
+              enemies.length = 0;
+              const nextId = Math.min(DUNGEON_DATA.getAll().length, currentDungeon.id + 1);
+              player.unlockDungeon(nextId);
+              selectedHubDungeonId = nextId;
+              autoSaveProgress();
+              spawnBossChest(deadCenterX);
+              break;
+            }
+          }
+        }
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const b = projectiles[i];
+
+          if (b.kind === "bomb") {
+            b.vy += b.gravity;
+            b.x += b.vx;
+            b.y += b.vy;
+            b.fuse--;
+
+            if (b.y + b.radius >= floorY || b.fuse <= 0) {
+              b.y = Math.min(b.y, floorY - 4);
+              detonateBomb(b);
+              projectiles.splice(i, 1);
+              continue;
+            }
+          } else {
+            b.x += b.vx;
+            b.y += b.vy;
+            if (b.life !== undefined) {
+              b.life--;
+              if (b.life <= 0) {
+                projectiles.splice(i, 1);
+                continue;
+              }
+            }
+          }
+
+          if (b.x < cameraX - 80 || b.x > cameraX + canvas.width + 80 || b.y < -40 || b.y > floorY + 14) {
+            projectiles.splice(i, 1);
+            continue;
+          }
+
+          if (b.fromPlayer) {
+            let hitEnemy = null;
+            for (const e of enemies) {
+              if (!e) continue;
+              if (
+                b.x + b.radius > e.x &&
+                b.x - b.radius < e.x + e.width &&
+                b.y + b.radius > e.y &&
+                b.y - b.radius < e.y + e.height
+              ) {
+                hitEnemy = e;
+                break;
+              }
+            }
+
+            if (hitEnemy) {
+              if (b.kind === "bomb") {
+                detonateBomb(b);
+              } else {
+                hitEnemy.hp -= b.damage;
+                hitEnemy.hitFlash = 5;
+                vfx.spawnExplosion(b.x, b.y, b.color, b.isPower ? 9 : 5);
+                vfx.addFloatingText(b.x, hitEnemy.y - 4, `${b.damage}`, b.color);
+
+                if (b.kind === "lightning" && b.chainLeft > 0) {
+                  const nextTarget = enemies.find(
+                    (other) =>
+                      other &&
+                      other !== hitEnemy &&
+                      other.hp > 0 &&
+                      Math.hypot(other.x - hitEnemy.x, other.y - hitEnemy.y) < 175
+                  );
+                  if (nextTarget) {
+                    const chainDmg = Math.round(b.damage * 0.78);
+                    nextTarget.hp -= chainDmg;
+                    nextTarget.hitFlash = 6;
+                    vfx.addFloatingText(nextTarget.x + 15, nextTarget.y - 6, `⚡${chainDmg}`, "#e879f9");
+                    vfx.addLightningArc(
+                      hitEnemy.x + hitEnemy.width / 2,
+                      hitEnemy.y + hitEnemy.height / 2,
+                      nextTarget.x + nextTarget.width / 2,
+                      nextTarget.y + nextTarget.height / 2,
+                      b.isPower ? 4.5 : 3
+                    );
+                  }
+                }
+              }
+              projectiles.splice(i, 1);
+            }
+          } else {
+            if (
+              b.x + b.radius > player.x + 6 &&
+              b.x - b.radius < player.x + player.width - 6 &&
+              b.y + b.radius > player.y + 6 &&
+              b.y - b.radius < player.y + player.height - 6
+            ) {
+              const taken = player.takeDamage(b.damage);
+              if (taken > 0) {
+                vfx.triggerShake(8);
+                vfx.addFloatingText(player.x + 15, player.y - 8, `-${taken}`, "#f87171");
+              }
+              projectiles.splice(i, 1);
+            }
+          }
+        }
+
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const p = pickups[i];
+          p.spin = (p.spin || 0) + 0.14;
+          p.vy = Math.min(p.vy + 0.28, 5);
+          p.x += p.vx || 0;
+          p.y += p.vy;
+          p.vx = (p.vx || 0) * 0.95;
+
+          if (p.x < 10) { p.x = 10; p.vx = Math.abs(p.vx); }
+          if (p.x > worldWidth - 10) { p.x = worldWidth - 10; p.vx = -Math.abs(p.vx); }
+
+          if (p.y > floorY - 9) {
+            p.y = floorY - 9;
+            p.vy = Math.abs(p.vy) > 1.2 ? -p.vy * 0.42 : 0;
+          }
+
+          const dx = (player.x + player.width / 2) - p.x;
+          const dy = (player.y + player.height / 2) - p.y;
+          const dist = Math.hypot(dx, dy);
+          const magnetRadius = p.magnetAll ? 9999 : 150;
+          const pullSpeed = p.magnetAll ? 9.5 : 6.2;
+
+          if (dist < magnetRadius && dist > 1) {
+            p.x += (dx / dist) * pullSpeed;
+            p.y += (dy / dist) * pullSpeed;
+          }
+
+          if (dist < 32) {
+            if (p.kind === "xp") {
+              runXpEarned += p.value;
+              vfx.addFloatingText(p.x, p.y - 8, `+${p.value} XP`, "#22d3ee");
+              if (player.addXp(p.value)) {
+                SFX.levelUp();
+                if (typeof player.triggerLevelUpFlare === "function") player.triggerLevelUpFlare();
+                vfx.triggerNeonLevelUp(player.x + player.width / 2, player.y + player.height / 2);
+                vfx.addFloatingText(player.x + 20, player.y - 24, `¡NIVEL ${player.level}! +1 PT`, "#fef08a");
+              }
+              autoSaveProgress();
+            } else if (p.kind === "gold") {
+              runGoldEarned += p.value;
+              player.gold += p.value;
+              SFX.coin();
+              vfx.addFloatingText(p.x, p.y - 6, `+${p.value}g`, "#facc15");
+              autoSaveProgress();
+            } else if (p.kind === "hp") {
+              player.hp = Math.min(player.maxHp, player.hp + p.value);
+              vfx.addFloatingText(p.x, p.y - 6, `+${p.value} HP`, "#4ade80");
+            }
+            pickups.splice(i, 1);
+          }
+        }
+
+        const progressRatio = player.x / Math.max(1, bossTriggerX);
+        const hudLabel = bossChest
+          ? `M${currentDungeon.id} · COFRE`
+          : bossSpawned
+          ? `M${currentDungeon.id} · JEFE`
+          : `M${currentDungeon.id} · S${currentSector}/${totalSectors}`;
+        ui.updateHud(hudLabel, score, progressRatio, boss);
+
+        if (player.hp <= 0) {
+          endRunScreen(false);
+        }
+      }
+
+      function drawBackground() {
+        const activeTheme = gameState === "hub"
+          ? DUNGEON_DATA.getDungeon(selectedHubDungeonId).theme
+          : currentDungeon
+          ? currentDungeon.theme
+          : null;
+
+        if (typeof AbyssWorld !== "undefined" && typeof AbyssWorld.render === "function") {
+          try {
+            ctx.save();
+            AbyssWorld.render(ctx, cameraX, canvas.width, canvas.height, floorY, platforms, bubbles, activeTheme, gameState === "hub" ? 99999 : bossTriggerX);
+            ctx.restore();
+            return;
+          } catch (err) {
+            ctx.restore();
+            lastRuntimeError = `world.js: ${err.message}`;
+          }
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, floorY);
+        grad.addColorStop(0, "#0b2e59");
+        grad.addColorStop(1, "#031024");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#061933";
+        ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillRect(0, floorY, canvas.width, 3);
+      }
+
+      function drawHubSanctuaryPedestal() {
+        if (!player) return;
+        const cx = player.x + player.width * 0.5;
+        const py = floorY;
+
+        ctx.save();
+        const beam = ctx.createLinearGradient(cx, py - 260, cx, py);
+        beam.addColorStop(0, "rgba(56, 189, 248, 0)");
+        beam.addColorStop(1, "rgba(34, 211, 238, 0.30)");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(cx - 56, py - 260);
+        ctx.lineTo(cx + 56, py - 260);
+        ctx.lineTo(cx + 114, py);
+        ctx.lineTo(cx - 114, py);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#08244a";
+        ctx.beginPath();
+        ctx.roundRect(cx - 108, py - 2, 216, 20, 9);
+        ctx.fill();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillRect(cx - 72, py + 4, 144, 3.5);
+        ctx.restore();
+      }
+
+      function drawBossChest() {
+        if (!bossChest) return;
+        const c = bossChest;
+        const cx = c.x + c.width / 2;
+        const cy = c.y + c.height / 2;
+        const glow = 0.35 + Math.sin(c.pulse) * 0.15;
+
+        ctx.save();
+        const radial = ctx.createRadialGradient(cx, cy, 4, cx, cy, 46);
+        radial.addColorStop(0, c.opened ? "rgba(34, 211, 238, 0.55)" : `rgba(250, 204, 21, ${glow + 0.25})`);
+        radial.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = radial;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(c.x + 2, c.y + 13, c.width - 4, c.height - 13);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(c.x + 2, c.y + 13, c.width - 4, c.height - 13);
+
+        if (!c.opened) {
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(c.x, c.y + 3, c.width, 12);
+          ctx.strokeStyle = "#fde047";
+          ctx.strokeRect(c.x, c.y + 3, c.width, 12);
+          ctx.fillStyle = "#22d3ee";
+          ctx.fillRect(cx - 4, c.y + 10, 8, 9);
+          const bob = Math.sin(c.pulse * 1.4) * 3;
+          ctx.font = "900 10px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fef08a";
+          ctx.fillText("▼ ABRIR COFRE ▼", cx, c.y - 8 + bob);
+        } else {
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(c.x + 5, c.y + 11, c.width - 10, 5);
+        }
+        ctx.restore();
+      }
+
+      function drawEnemies() {
+        for (const e of enemies) {
+          if (!e) continue;
+          if (e.x + e.width < cameraX - 80 || e.x > cameraX + canvas.width + 80) continue;
+          if (e.type === "boss") EnemyRenderer.drawBoss(ctx, e, 0);
+          else EnemyRenderer.drawEnemy(ctx, e, 0);
+        }
+      }
+
+      function drawProjectiles() {
+        for (const b of projectiles) {
+          ctx.save();
+          if (b.kind === "shockwave") {
+            ctx.fillStyle = b.color || "#fb923c";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y + 8, 14, Math.PI, 0);
+            ctx.fill();
+            ctx.strokeStyle = "#fef08a";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          } else if (b.kind === "bomb") {
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = b.isPower ? "#fef08a" : "#fb923c";
+            ctx.lineWidth = b.isPower ? 3 : 2;
+            ctx.stroke();
+          } else if (b.kind === "lightning") {
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = b.thickness || 4.5;
+            ctx.beginPath();
+            const tailX = b.x - b.vx * 2.1;
+            const tailY = b.y - b.vy * 2.1;
+            ctx.moveTo(tailX, tailY);
+            ctx.lineTo((b.x + tailX) * 0.5 + (Math.random() - 0.5) * 12, (b.y + tailY) * 0.5 + (Math.random() - 0.5) * 12);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.isPower ? 6.5 : 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawTopDungeonBanner() {
+        if (dungeonBannerTimer <= 0 || !bannerMainText) return;
+        const elapsed = dungeonBannerMax - dungeonBannerTimer;
+        const zoomIn = elapsed < 14 ? 0.55 + (elapsed / 14) * 0.52 : elapsed < 20 ? 1.07 - ((elapsed - 14) / 6) * 0.07 : 1;
+        const alpha = Math.min(1, dungeonBannerTimer / 22) * Math.min(1, elapsed / 8 + 0.25);
+
+        ctx.save();
+        ctx.translate(canvas.width * 0.5, 74);
+        ctx.scale(zoomIn, zoomIn);
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+        ctx.font = "900 16px system-ui, sans-serif";
+        const mainW = ctx.measureText(bannerMainText).width;
+        ctx.font = "800 10.5px system-ui, sans-serif";
+        const subW = bannerSubText ? ctx.measureText(bannerSubText).width : 0;
+        const boxW = Math.min(canvas.width - 24, Math.max(210, Math.max(mainW, subW) + 38));
+        const boxH = bannerSubText ? 44 : 30;
+
+        ctx.fillStyle = "rgba(4, 14, 30, 0.86)";
+        ctx.beginPath();
+        ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 10);
+        ctx.fill();
+        ctx.strokeStyle = bannerAccent;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = bannerAccent;
+        ctx.font = "900 15px system-ui, sans-serif";
+        ctx.fillText(bannerMainText, 0, bannerSubText ? -7 : 0);
+
+        if (bannerSubText) {
+          ctx.fillStyle = "#facc15";
+          ctx.font = "800 10px system-ui, sans-serif";
+          ctx.fillText(bannerSubText, 0, 10);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (vfx.shakeTimer > 0) {
+          ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+        }
+
+        drawBackground();
+
+        if (gameState === "hub" && player) {
+          drawHubSanctuaryPedestal();
+          const feetX = player.x + player.width * 0.5;
+          const feetY = player.y + player.height;
+          ctx.save();
+          ctx.translate(feetX, feetY);
+          ctx.scale(HUB_SHARK_SCALE, HUB_SHARK_SCALE);
+          ctx.translate(-feetX, -feetY);
+          if (typeof player.draw === "function") player.draw(ctx);
+          ctx.restore();
+
+          vfx.drawLevelUpEffects(ctx);
+          vfx.drawFloatingTexts(ctx);
+        } else if ((gameState === "playing" || gameState === "paused") && player) {
+          ctx.save();
+          ctx.translate(-cameraX, 0);
+
+          drawBossChest();
+
+          for (const p of pickups) {
+            ctx.save();
+            const rx = p.kind === "gold" ? Math.max(2.5, Math.abs(Math.cos(p.spin)) * 6) : 5.5;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, rx, 6, 0, 0, Math.PI * 2);
+            ctx.fillStyle = p.kind === "xp" ? "#22d3ee" : p.kind === "gold" ? "#facc15" : "#4ade80";
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          drawEnemies();
+          if (typeof player.draw === "function") player.draw(ctx);
+          vfx.drawLevelUpEffects(ctx);
+          drawProjectiles();
+          vfx.drawCombatVFX(ctx);
+          vfx.drawFloatingTexts(ctx);
+
+          ctx.restore();
+          drawTopDungeonBanner();
+        }
+
+        if (lastRuntimeError) {
+          ctx.save();
+          ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
+          ctx.fillRect(10, canvas.height - 28, canvas.width - 20, 22);
+          ctx.fillStyle = "#fecaca";
+          ctx.font = "bold 10px monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(`ERR: ${lastRuntimeError}`, 16, canvas.height - 14);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      const FIXED_STEP = 1000 / 60;
+      let lastFrameTime = 0;
+      let accumulator = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const frameDelta = Math.min(100, timestamp - lastFrameTime);
+        lastFrameTime = timestamp;
+        accumulator += frameDelta;
+
+        while (accumulator >= FIXED_STEP) {
+          try { update(); } catch (err) { lastRuntimeError = `update: ${err.message}`; }
+          accumulator -= FIXED_STEP;
+        }
+
+        try { render(); } catch (err) { lastRuntimeError = `render: ${err.message}`; }
+        requestAnimationFrame(gameLoop);
+      }
+
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+      initializeAndPreloadAll().catch((err) => {
+        window.__reportBootError("Fallo al iniciar: " + (err && err.message ? err.message : String(err)));
+        loadingBar.stop();
+        loadingScreen.classList.add("hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
